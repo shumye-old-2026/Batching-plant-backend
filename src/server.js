@@ -22,7 +22,8 @@ app.get('/order-console.html', (req, res) => {
 
 app.disable('x-powered-by'); app.use(helmet());
 app.use(cors({origin:(process.env.CORS_ORIGIN||'').split(',').filter(Boolean),credentials:true}));
-app.use(express.json({limit:'256kb'}));app.use(cookieParser());
+app.use(express.json({limit:'256kb'}));app.use(cookieParser());app.set('trust proxy', 1);
+
 app.use((req,res,next)=>{req.requestId=crypto.randomUUID();res.setHeader('X-Request-Id',req.requestId);next();});
 const limiter=rateLimit({windowMs:15*60*1000,limit:100,standardHeaders:true,legacyHeaders:false});app.use('/api/',limiter);
 const cookieOptions={httpOnly:true,secure:process.env.COOKIE_SECURE==='true',sameSite:'strict',path:'/api'};
