@@ -9,14 +9,12 @@ import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
 import { z } from 'zod';
-
+import path from 'node:path';
 const {Pool}=pg;
 if(!process.env.DATABASE_URL || !process.env.JWT_SECRET || process.env.JWT_SECRET.length<48) throw new Error('Configure DATABASE_URL and a 48+ character JWT_SECRET');
 const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.NODE_ENV==='production'?{rejectUnauthorized:true}:undefined});
 const app=express();
-app.get('/order-console.html', (req, res) => {
-  res.sendFile('C:/Users/LENOVO/Downloads/Batching_Plant_ERP_Enterprise_Backend_Starter(1)/bperp_enterprise_starter/public/order-console.html');
-});
+
 
 
 
@@ -70,4 +68,8 @@ app.use((err, req, res, next) => {
     error: 'Unexpected server error',
     requestId: req.requestId,
   });
+});
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on port ${PORT}`);
 });
