@@ -23,7 +23,6 @@ app.get('/order-console.html', (req, res) => {
 app.disable('x-powered-by'); app.use(helmet());
 app.use(cors({origin:(process.env.CORS_ORIGIN||'').split(',').filter(Boolean),credentials:true}));
 app.use(express.json({limit:'256kb'}));app.use(cookieParser());app.set('trust proxy', 1);
-
 app.use((req,res,next)=>{req.requestId=crypto.randomUUID();res.setHeader('X-Request-Id',req.requestId);next();});
 const limiter=rateLimit({windowMs:15*60*1000,limit:100,standardHeaders:true,legacyHeaders:false});app.use('/api/',limiter);
 const cookieOptions={httpOnly:true,secure:process.env.COOKIE_SECURE==='true',sameSite:'strict',path:'/api'};
@@ -60,4 +59,9 @@ app.post('/api/orders/:id/marketing-decision',auth,roles('SYS_ADMIN','MARKETING_
 }));
 app.get('/api/reports/summary',auth,roles('SYS_ADMIN','HEAD_OFFICE','FINANCE'),asyncRoute(async(req,res)=>{const plant=['BOLE','SARIS','GERJI'].includes(req.query.plant)?req.query.plant:null;const wide=['SYS_ADMIN','HEAD_OFFICE'].includes(req.user.role);if(!wide&&plant&&plant!==req.user.plant)return res.status(403).json({error:'Plant scope denied'});const selected=wide?plant:req.user.plant;const r=selected?await pool.query(`SELECT plant,count(*)::int AS orders,coalesce(sum(quantity_m3),0)::numeric AS volume_m3,coalesce(sum(quantity_m3*unit_price),0)::numeric AS order_value FROM sales_orders WHERE plant=$1 GROUP BY plant`,[selected]):await pool.query(`SELECT plant,count(*)::int AS orders,coalesce(sum(quantity_m3),0)::numeric AS volume_m3,coalesce(sum(quantity_m3*unit_price),0)::numeric AS order_value FROM sales_orders GROUP BY plant ORDER BY plant`);res.json({summary:r.rows,disclaimer:'Order value is not recognized revenue, paid cash, or profit.'});}));
 app.use((err,req,res,next)=>{console.error({requestId:req.requestId,error:err.message});if(res.headersSent)return next(err);res.status(500).json({error:'Unexpected server error',requestId:req.requestId});});
-const port=Number(process.env.PORT||4000);app.listen(port,()=>console.log(`BPERP API listening on ${port}`));
+console.error({
+  requestId: req.requestId,
+  code: err?.code,
+  message: err?.message,
+  stack: err?.stack,
+});
