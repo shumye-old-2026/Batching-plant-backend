@@ -12,7 +12,10 @@ import { z } from 'zod';
 import path from 'node:path';
 const {Pool}=pg;
 if(!process.env.DATABASE_URL || !process.env.JWT_SECRET || process.env.JWT_SECRET.length<48) throw new Error('Configure DATABASE_URL and a 48+ character JWT_SECRET');
-const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.NODE_ENV==='production'?{rejectUnauthorized:true}:undefined});
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+});
 const app=express();
 
 
