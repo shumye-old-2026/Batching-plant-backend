@@ -39,8 +39,8 @@ app.post('/api/auth/login',rateLimit({windowMs:15*60*1000,limit:8,standardHeader
  const result=await pool.query('SELECT id,username,display_name,password_hash,role,plant,active,must_change_password FROM app_users WHERE username=$1',[parsed.data.username]);const u=result.rows[0];
  if(!u||!u.active||!(await argon2.verify(u.password_hash,parsed.data.password)))return res.status(401).json({error:'Incorrect credentials'});
  
-console.log('JWT_SECRET =', process.env.JWT_SECRET);
-console.log('USER ID =', u.id); token=jwt.sign({username:u.username,role:u.role,plant:u.plant},process.env.JWT_SECRET,{subject:u.id,expiresIn:'8h',issuer:'bperp',audience:'bperp-web'});
+
+
  const tokenHash=crypto.createHash('sha256').update(token).digest('hex');await pool.query('INSERT INTO user_sessions(user_id,token_hash,expires_at) VALUES($1,$2,now()+interval \'8 hours\')',[u.id,tokenHash]);
  res.cookie('bperp_session',token,{...cookieOptions,maxAge:8*60*60*1000});res.json({user:{id:u.id,username:u.username,displayName:u.display_name,role:u.role,plant:u.plant,mustChangePassword:u.must_change_password}});
 }));
