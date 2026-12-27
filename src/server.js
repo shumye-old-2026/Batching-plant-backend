@@ -58,14 +58,16 @@ app.post('/api/orders/:id/marketing-decision',auth,roles('SYS_ADMIN','MARKETING_
  const next=p.data.decision==='APPROVED'?'PENDING_LAB_APPROVAL':'MARKETING_REJECTED';await client.query('UPDATE sales_orders SET status=$1,updated_at=now() WHERE id=$2',[next,o.id]);await client.query('INSERT INTO approval_events(order_id,stage,decision,actor_id,note) VALUES($1,\'MARKETING\',$2,$3,$4)',[o.id,p.data.decision,req.user.id,p.data.note||null]);await audit(client,req,'MARKETING_DECISION','sales_order',o.id,{decision:p.data.decision,status:next});await client.query('COMMIT');res.json({id:o.id,status:next});}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }));
 app.get('/api/reports/summary',auth,roles('SYS_ADMIN','HEAD_OFFICE','FINANCE'),asyncRoute(async(req,res)=>{const plant=['BOLE','SARIS','GERJI'].includes(req.query.plant)?req.query.plant:null;const wide=['SYS_ADMIN','HEAD_OFFICE'].includes(req.user.role);if(!wide&&plant&&plant!==req.user.plant)return res.status(403).json({error:'Plant scope denied'});const selected=wide?plant:req.user.plant;const r=selected?await pool.query(`SELECT plant,count(*)::int AS orders,coalesce(sum(quantity_m3),0)::numeric AS volume_m3,coalesce(sum(quantity_m3*unit_price),0)::numeric AS order_value FROM sales_orders WHERE plant=$1 GROUP BY plant`,[selected]):await pool.query(`SELECT plant,count(*)::int AS orders,coalesce(sum(quantity_m3),0)::numeric AS volume_m3,coalesce(sum(quantity_m3*unit_price),0)::numeric AS order_value FROM sales_orders GROUP BY plant ORDER BY plant`);res.json({summary:r.rows,disclaimer:'Order value is not recognized revenue, paid cash, or profit.'});}));
-
 app.use((err, req, res, next) => {
   console.error({
     requestId: req.requestId,
-    code: err?.code,
-    message: err?.message,
-    stack: err?.stack,
+    code: err && err.code ? err.code : null,
+    message: err && err.message ? err.message : '',
+    stack: err && err.stack ? err.stack : null,
   });
   if (res.headersSent) return next(err);
-  res.status(500).json({ error: 'Unexpected server error', requestId: req.requestId });
+  res.status(500).json({
+    error: 'Unexpected server error',
+    requestId: req.requestId,
+  });
 });
