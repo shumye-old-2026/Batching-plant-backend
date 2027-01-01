@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<body style="font-family:sans-serif;max-width:600px;margin:40px auto">
+  <h3>Batching Plant API Tester</h3>
+  <button onclick="run()">Login & Load Summary</button>
+  <pre id="out" style="background:#f4f4f4;padding:12px"></pre>
+  <script>
+    const base = "https://batching-plant-backend-1.onrender.com";
+    async function run() {
+      const out = document.getElementById("out");
+      const r1 = await fetch(base + "/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ username: "12345ሹም", password: "TestPass123!" })
+      });
+      const d1 = await r1.json();
+      const r2 = await fetch(base + "/api/reports/summary", { credentials: "include" });
+      const d2 = await r2.json();
+      out.textContent = JSON.stringify({ login: d1, summary: d2 }, null, 2);
+    }
+  </script>
+</body>
+</html>
